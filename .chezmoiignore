@@ -13,6 +13,7 @@ readme.md
 2026_REFRESH.md
 CHEZMOI_MIGRATION.md
 Brewfile*
+Aptfile
 dotfiles.sublime-project
 bash_screenshot.png
 zsh_screenshot.png

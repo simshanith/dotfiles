@@ -16,7 +16,12 @@
 ### http://dev.chromium.org/user-experience/user-data-directory
 ### https://developer.apple.com/library/mac/#documentation/opensource/conceptual/shellscripting/
 
-CHROME_BIN="${CHROME_BIN:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+if [ -z "${CHROME_BIN:-}" ]; then
+	case "$(uname -s)" in
+	Darwin) CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ;;
+	*) CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || echo google-chrome)" ;;
+	esac
+fi
 
 # Throwaway profile in a unique temp dir (honors $TMPDIR; no /tmp/junk collisions)
 USER_DATA_DIR="$(mktemp -d "${TMPDIR:-/tmp}/cross_origin_chrome.XXXXXX")"

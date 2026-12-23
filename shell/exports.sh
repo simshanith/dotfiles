@@ -1,5 +1,5 @@
 # ~/.exports
-# Environment variables (zsh-compatible, macOS/Apple Silicon focused)
+# Environment variables (zsh; macOS-specific bits gated below)
 
 # ============================================================
 # History (zsh)

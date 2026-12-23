@@ -3,8 +3,15 @@
 # (e.g. WebStorm/JetBrains). .zshrc is NOT sourced for non-interactive login
 # shells, so PATH essentials those tools need live here.
 
-# Homebrew
-eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
+# Homebrew (whichever prefix exists; none on a stock Linux box)
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+    [[ -x "$_brew" ]] && { eval "$("$_brew" shellenv)"; break; }
+done
+unset _brew
+
+# Snap apps (emacs, ghostty on Pop!_OS/Ubuntu). bash gets this from
+# /etc/profile.d/apps-bin-path.sh; zsh never reads /etc/profile.
+[[ -d /snap/bin && ":$PATH:" != *":/snap/bin:"* ]] && export PATH="$PATH:/snap/bin"
 
 # mise itself (standalone install lives in ~/.local/bin, not brew).
 export PATH="$HOME/.local/bin:$PATH"

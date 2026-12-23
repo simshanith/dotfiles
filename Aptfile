@@ -1,0 +1,27 @@
+# Aptfile — Debian/Ubuntu/Pop!_OS system layer (Linux analog of Brewfile).
+# install.sh feeds every non-comment word here to `apt-get install`.
+# Same split as the Brewfile: shells, system bits, things mise can't provide.
+# The CLI toolchain lives in mise (dot_config/mise/conf.d/fresh.toml).
+# Emacs is NOT here: apt ships 29.x and the config needs 30+ (snap, see install.sh).
+
+# Bootstrap
+git
+curl
+build-essential # cc for treesit-auto grammar builds, native gems, etc.
+
+# Shell
+zsh
+
+# Terminal
+tmux
+wl-clipboard # wl-copy/wl-paste for tmux copy-mode on Wayland (COSMIC)
+
+# Not in mise's short-name registry (same reason as in the Brewfile)
+tree
+tig
+
+# Misc
+fortune-mod
+cowsay
+lolcat
+sox
