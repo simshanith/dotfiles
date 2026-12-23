@@ -1,6 +1,6 @@
 # dotfiles
 
-Personal macOS (Apple Silicon) dotfiles for zsh, managed with
+Personal macOS (Apple Silicon) + Linux (Pop!_OS / Ubuntu) dotfiles for zsh, managed with
 [chezmoi](https://www.chezmoi.io/) + [mise](https://mise.en.dev/). One
 idempotent bootstrap brings a fresh machine — or a headless box — up to a full
 shell, toolchain, and editor setup.
@@ -31,6 +31,15 @@ per-machine data) → `mise install` (the CLI toolchain). The first
 `chezmoi` run is bootstrapped via `mise exec` to break the chicken-and-egg where
 chezmoi itself lives in the mise baseline.
 
+On **Linux** (Debian family; tested on Pop!_OS 24.04) the same script swaps the
+Homebrew steps for the system layer, which needs sudo: `apt-get install` of
+[`Aptfile`](./Aptfile) → Emacs via `snap install emacs --classic` (apt's 29.x is
+too old for the config) → `chsh` to zsh. Then mise, chezmoi and `mise install`
+run exactly as on macOS. `DOTFILES_NO_SUDO=1` skips the system layer.
+zsh-history-substring-search (not in apt) comes from a chezmoi external
+(`.chezmoiexternal.toml.tmpl`). GUI apps (Ghostty, Chrome, 1Password, Tailscale)
+are left to the distro's own channels (snap/flatpak/vendor debs).
+
 Verify:
 
 ```bash
@@ -50,6 +59,7 @@ Four tools, clear lanes:
 | **mise**                       | CLI toolchain (node, rust, go, bun, starship, ripgrep, chezmoi itself, LSP servers…)    | `dot_config/mise/conf.d/fresh.toml` (shared) + `config.local.toml` (per-machine) |
 | **uv**                         | Python interpreters, venvs, one-off scripts (`uv run`); executes mise's `pipx:` tools   | declared as `pipx:<pkg>` in `fresh.toml`                                         |
 | **Homebrew**                   | shells, system PATH replacements, GUI casks, fonts, terminfo, keychain-integrated tools | `Brewfile` (+ `Brewfile.optional`)                                               |
+| **apt** (Linux)                | the same system layer on Debian/Ubuntu/Pop!_OS                                          | `Aptfile`                                                                        |
 
 ### chezmoi source naming
 
