@@ -131,7 +131,8 @@ zsh)"` runs from `.zshrc`. Python is delegated to `uv`.
 
 - **Per-machine data** — `chezmoi init` prompts for name / email / machine /
   signing key / `home` (desktop casks) / `github_user` / `launchd_prefix`
-  (reverse-DNS namespace for LaunchAgent labels) (`.chezmoi.toml.tmpl`) and
+  (reverse-DNS namespace for LaunchAgent labels) / `langfuse_public_key` +
+  `langfuse_host` (`.chezmoi.toml.tmpl`) and
   records them in `~/.config/chezmoi/chezmoi.toml` (not committed). Templates
   read `{{ .name }}` etc. from there. Nothing personal is hardcoded: forks just
   answer the prompts.
@@ -141,6 +142,13 @@ zsh)"` runs from `.zshrc`. Python is delegated to `uv`.
   default `github.com` key is another identity. Blank skips it. chezmoi only
   makes sure `~/.ssh/config` starts with `Include config.d/*`; the rest of
   that file stays yours.
+- **Langfuse** — set `langfuse_public_key`, `chezmoi apply`, then run
+  `langfuse-setup` once per machine to enter the secret keys (on a Mac, from a
+  local terminal, not SSH). It installs Claude Code's tracing plugin, which
+  uploads prompts, replies and tool output, and adds Langfuse's MCP server to
+  Claude Code and Codex. Give the MCP server its own **Viewer** key (Project
+  Settings → API Keys) so agents can't change or delete anything. It also runs the
+  Freehands exporter on Macs that have it. Blank skips all of it.
 - **Per-machine tools** — `~/.config/mise/config.toml` is seeded once and
   edit-freely; `config.local.toml` holds overrides. The committed
   `conf.d/fresh.toml` is the shared baseline that every machine gets.

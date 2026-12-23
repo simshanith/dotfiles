@@ -1,0 +1,13 @@
+{{ if get . "langfuse_public_key" -}}
+#!/bin/sh
+# Re-assert the Langfuse wiring (tracing plugin, MCP server, Freehands agent).
+# All the logic, and what each part does, is in ~/bin/langfuse-setup. It never
+# asks for keys here: run it by hand once per machine for that.
+#
+# run_onchange: re-runs when the setup script, plist, or per-machine values change.
+# setup sha256: {{ include "private_bin/executable_langfuse-setup.tmpl" | sha256sum }}
+# plist sha256: {{ includeTemplate "freehands-langfuse.plist" . | sha256sum }}
+# project: {{ get . "langfuse_public_key" }} {{ get . "langfuse_host" }}
+set -eu
+"$HOME/bin/langfuse-setup" --no-prompt
+{{ end -}}

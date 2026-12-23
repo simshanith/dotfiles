@@ -31,6 +31,13 @@
 {{- if eq .chezmoi.os "darwin" -}}
 {{-   $launchdPrefix = promptStringOnce . "launchd_prefix" "Reverse-DNS prefix for launchd agent labels (e.g. com.example)" "local.dotfiles" -}}
 {{- end -}}
+{{- /* Optional: Langfuse tracing + MCP (see ~/bin/langfuse-setup). The public
+       key only identifies the project; secret keys are never stored here. */ -}}
+{{- $langfusePublicKey := promptStringOnce . "langfuse_public_key" "Langfuse public key, pk-lf-... (blank to skip Langfuse)" "" -}}
+{{- $langfuseHost := "" -}}
+{{- if $langfusePublicKey -}}
+{{-   $langfuseHost = promptStringOnce . "langfuse_host" "Langfuse host" "https://us.cloud.langfuse.com" -}}
+{{- end -}}
 
 sourceDir = "{{ .chezmoi.sourceDir }}"
 mode = "symlink"
@@ -44,3 +51,5 @@ mode = "symlink"
     github_user = {{ $githubUser | quote }}
     personal_ssh_key = {{ $personalSshKey | quote }}
     launchd_prefix = {{ $launchdPrefix | quote }}
+    langfuse_public_key = {{ $langfusePublicKey | quote }}
+    langfuse_host = {{ $langfuseHost | quote }}

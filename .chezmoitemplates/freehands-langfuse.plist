@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Sends finished Freehands turns to Langfuse (metadata only; keys in
+     ~/.freehands/langfuse.env). Written and loaded by ~/bin/langfuse-setup. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>{{ get . "launchd_prefix" | default "local.dotfiles" }}.freehands-langfuse</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>{{ .chezmoi.homeDir }}/.local/share/freehands-langfuse/export.py</string>
+        <string>--watch</string>
+        <string>60</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>300</integer>
+    <key>LowPriorityIO</key>
+    <true/>
+    <key>Nice</key>
+    <integer>10</integer>
+    <key>StandardOutPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/freehands-langfuse.log</string>
+    <key>StandardErrorPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/freehands-langfuse.log</string>
+</dict>
+</plist>

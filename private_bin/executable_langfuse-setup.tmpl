@@ -1,0 +1,146 @@
+#!/bin/bash
+# Reconcile this machine's Langfuse wiring. Safe to re-run; only fills gaps.
+#
+#   langfuse-setup              set up everything, asking for missing keys
+#   langfuse-setup --no-prompt  same, but print a hint instead of asking
+#                               (what `chezmoi apply` runs)
+#
+#   tracing    Claude Code's langfuse-observability plugin. Uploads prompts,
+#              replies and tool output. T3 Code's Claude threads use it too.
+#   mcp        Langfuse's MCP server in Claude Code and Codex, for reading that
+#              data back. Use a separate project key with *Viewer* permissions:
+#              the server exposes write tools, and Langfuse's own `?toolsets=`
+#              filter doesn't block them. Only the key does.
+#   freehands  macOS LaunchAgent that sends Freehands turns (metadata only).
+#              Runs only where the exporter and its keys already exist.
+#
+# Public key, host and launchd prefix come from chezmoi's per-machine data.
+# Secret keys never do.
+set -euo pipefail
+
+public_key={{ get . "langfuse_public_key" | default "" | quote }}
+host={{ get . "langfuse_host" | default "https://us.cloud.langfuse.com" | quote }}
+label={{ printf "%s.freehands-langfuse" (get . "launchd_prefix" | default "local.dotfiles") | quote }}
+
+prompt=1
+case "${1:-}" in
+  "") ;;
+  --no-prompt) prompt= ;;
+  *) echo "usage: langfuse-setup [--no-prompt]" >&2; exit 2 ;;
+esac
+[ -t 0 ] || prompt=
+
+say() { echo "langfuse: $*" >&2; }
+
+if [ -z "$public_key" ]; then
+  [ -z "$prompt" ] || say "no langfuse_public_key; run 'chezmoi init' to set it"
+  exit 0
+fi
+
+# `chezmoi apply` may run before mise or ~/.local/bin are on PATH.
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+
+# ask <what>: read an sk-lf- key without echoing it. Result in $secret.
+ask() {
+  secret=
+  [ -n "$prompt" ] || return 1
+  read -rsp "$1 (sk-lf-..., blank to skip): " secret && echo >&2
+  [ -n "$secret" ] || return 1
+  [[ "$secret" == sk-lf-* ]] || { say "that isn't an sk-lf- key; skipped"; return 1; }
+}
+
+# json_get <file> <key>...: print a nested value, or nothing.
+json_get() {
+  python3 - "$@" <<'PY'
+import json, sys
+try:
+    with open(sys.argv[1]) as fh:
+        value = json.load(fh)
+    for key in sys.argv[2:]:
+        value = value[key]
+except (OSError, ValueError, KeyError, TypeError):
+    sys.exit()
+print(json.dumps(value, sort_keys=True))
+PY
+}
+
+setup_tracing() {
+  local plugin=langfuse-observability@langfuse-observability
+  command -v claude >/dev/null || return 0
+  # Any recorded value counts: "false" means it was turned off on purpose.
+  [ -z "$(json_get "$HOME/.claude/settings.json" enabledPlugins "$plugin")" ] || return 0
+
+  # The hook runs through uv; a mise shim with no version set still fails.
+  uv --version >/dev/null 2>&1 || say "uv doesn't run here; the plugin will fall back to python3"
+
+  # Over SSH the keychain is locked, so the key would land in a plaintext file
+  # that GUI sessions then don't read.
+  if [ "$(uname)" = Darwin ] && [ "$(launchctl managername)" != Aqua ]; then
+    say "tracing isn't set up; run langfuse-setup from a terminal on the Mac itself, not SSH"
+    return 0
+  fi
+  ask "Langfuse secret key for tracing" || { say "tracing isn't set up; run langfuse-setup"; return 0; }
+
+  claude plugin marketplace add langfuse/Claude-Observability-Plugin
+  # The CLI only takes the key as an argument, so `ps` can see it briefly.
+  claude plugin install "$plugin" \
+    --config LANGFUSE_PUBLIC_KEY="$public_key" \
+    --config LANGFUSE_SECRET_KEY="$secret" \
+    --config LANGFUSE_BASE_URL="$host"
+}
+
+setup_mcp() {
+  local key_file="$HOME/.config/langfuse/mcp-key" helper="$HOME/bin/langfuse-mcp-headers"
+  local url="$host/api/public/mcp" want codex="$HOME/.codex/config.toml"
+
+  if [ ! -s "$key_file" ]; then
+    ask "Langfuse secret key for MCP, from a Viewer key" || { say "MCP isn't set up; run langfuse-setup"; return 0; }
+    mkdir -p "${key_file%/*}"
+    (umask 077 && printf '%s\n' "$secret" >"$key_file")
+  fi
+
+  if command -v claude >/dev/null; then
+    want="{\"headersHelper\": \"$helper\", \"type\": \"http\", \"url\": \"$url\"}"
+    if [ "$(json_get "$HOME/.claude.json" mcpServers langfuse)" != "$want" ]; then
+      claude mcp remove -s user langfuse >/dev/null 2>&1 || true
+      claude mcp add-json -s user langfuse "$want"
+    fi
+  fi
+
+  # `codex mcp add` can't set a headers helper, so append the table directly.
+  # An existing one is left alone.
+  if command -v codex >/dev/null && ! grep -qs '^\[mcp_servers\.langfuse\]' "$codex"; then
+    mkdir -p "${codex%/*}"
+    printf '\n[mcp_servers.langfuse]\nurl = "%s"\nhttp_headers_helper = "%s"\n' "$url" "$helper" >>"$codex"
+    say "added the MCP server to Codex"
+  fi
+}
+
+setup_freehands() {
+  local plist="$HOME/Library/LaunchAgents/$label.plist" new
+  [ "$(uname)" = Darwin ] || return 0
+  [ -f "$HOME/.local/share/freehands-langfuse/export.py" ] || return 0
+  [ -f "$HOME/.freehands/langfuse.env" ] || return 0
+
+  new=$(cat <<'PLIST'
+{{ includeTemplate "freehands-langfuse.plist" . | trim }}
+PLIST
+)
+  if [ "$(cat "$plist" 2>/dev/null)" = "$new" ] && launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
+    return 0
+  fi
+  mkdir -p "$HOME/Library/LaunchAgents"
+  printf '%s\n' "$new" >"$plist"
+  # bootout returns before the old job is gone, and bootstrap fails until it is.
+  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1 || break
+    sleep 1
+  done
+  launchctl bootstrap "gui/$(id -u)" "$plist"
+  say "loaded $label"
+}
+
+setup_tracing
+setup_mcp
+setup_freehands

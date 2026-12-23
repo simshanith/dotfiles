@@ -1,0 +1,7 @@
+#!/bin/sh
+# Print the Langfuse MCP auth header as JSON, for Claude Code's `headersHelper`
+# and Codex's `http_headers_helper`. Keeps the key out of both tools' configs.
+# The key file is written by `langfuse-setup`.
+set -eu
+IFS= read -r key <"$HOME/.config/langfuse/mcp-key" || [ -n "$key" ]
+printf '{"Authorization": "Bearer %s"}\n' "$key"
