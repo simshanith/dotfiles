@@ -27,7 +27,10 @@
 {{- /* Reverse-DNS namespace for launchd agent labels/filenames
        (<prefix>.wallpaper-cache-prune). Use a domain you own, or keep the
        neutral default. Changing it later retires the old-label agent. */ -}}
-{{- $launchdPrefix := promptStringOnce . "launchd_prefix" "Reverse-DNS prefix for launchd agent labels (e.g. com.example)" "local.dotfiles" -}}
+{{- $launchdPrefix := "local.dotfiles" -}}
+{{- if eq .chezmoi.os "darwin" -}}
+{{-   $launchdPrefix = promptStringOnce . "launchd_prefix" "Reverse-DNS prefix for launchd agent labels (e.g. com.example)" "local.dotfiles" -}}
+{{- end -}}
 
 sourceDir = "{{ .chezmoi.sourceDir }}"
 mode = "symlink"

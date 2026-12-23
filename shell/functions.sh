@@ -11,7 +11,7 @@ mkd() {
 }
 
 # cd to Finder's current directory (macOS)
-cdf() {
+[[ "$(uname)" == "Darwin" ]] && cdf() {
     local target
     target=$(osascript -e 'tell application "Finder" to if (count of Finder windows) > 0 then get POSIX path of (target of front Finder window as text)' 2>/dev/null)
     if [[ -n "$target" ]]; then
@@ -28,7 +28,11 @@ cdf() {
 server() {
     local port="${1:-8000}"
     echo "Starting server at http://localhost:${port}/"
-    open "http://localhost:${port}/"
+    if command -v open &>/dev/null && [[ "$(uname)" == "Darwin" ]]; then
+        open "http://localhost:${port}/"
+    elif command -v xdg-open &>/dev/null && [[ -n "$DISPLAY$WAYLAND_DISPLAY" ]]; then
+        xdg-open "http://localhost:${port}/" &>/dev/null
+    fi
     python3 -m http.server "$port"
 }
 

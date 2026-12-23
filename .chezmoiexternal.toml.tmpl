@@ -1,0 +1,10 @@
+# chezmoi externals: files fetched from upstream on apply (not vendored).
+{{ if eq .chezmoi.os "linux" -}}
+# zsh-history-substring-search: Homebrew provides it on macOS; apt doesn't ship
+# it, so Linux pulls the pinned release (sourced from dot_zshrc).
+[".local/share/zsh-history-substring-search"]
+    type = "archive"
+    url = "https://github.com/zsh-users/zsh-history-substring-search/archive/refs/tags/v1.1.0.tar.gz"
+    exact = true
+    stripComponents = 1
+{{ end -}}

@@ -1,14 +1,19 @@
 # ~/.path
-# PATH configuration (Apple Silicon focused)
+# PATH configuration (macOS + Linux)
 
 # ============================================================
-# Homebrew (Apple Silicon: /opt/homebrew, Intel: /usr/local)
+# Homebrew (Apple Silicon: /opt/homebrew, Intel: /usr/local, Linuxbrew)
 # ============================================================
-if [[ -d "/opt/homebrew" ]]; then
-    eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [[ -d "/usr/local/Homebrew" ]]; then
-    eval "$(/usr/local/bin/brew shellenv)"
-fi
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+    [[ -x "$_brew" ]] && { eval "$("$_brew" shellenv)"; break; }
+done
+unset _brew
+
+# ============================================================
+# Linux system dirs zsh misses (it doesn't read /etc/profile.d)
+# ============================================================
+[[ -d /snap/bin && ":$PATH:" != *":/snap/bin:"* ]] && export PATH="$PATH:/snap/bin"
+[[ -d /usr/games && ":$PATH:" != *":/usr/games:"* ]] && export PATH="$PATH:/usr/games"  # fortune, cowsay
 
 # ============================================================
 # User binaries

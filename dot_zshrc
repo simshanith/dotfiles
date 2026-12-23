@@ -1,5 +1,5 @@
 # ~/.zshrc
-# Zsh configuration for macOS (Apple Silicon)
+# Zsh configuration (macOS + Linux)
 # Managed via chezmoi from ~/.dotfiles (this file is a symlink into the repo)
 
 # ============================================================
@@ -74,10 +74,16 @@ if command -v fzf &>/dev/null; then
     source <(fzf --zsh)
 fi
 
-# zsh-history-substring-search
-if [[ -f "$(brew --prefix 2>/dev/null)/share/zsh-history-substring-search/zsh-history-substring-search.zsh" ]]; then
-    source "$(brew --prefix)/share/zsh-history-substring-search/zsh-history-substring-search.zsh"
-fi
+# zsh-history-substring-search: Homebrew on macOS; on Linux (not in apt) chezmoi
+# fetches it to ~/.local/share via .chezmoiexternal.toml.tmpl.
+for _hss in "$(brew --prefix 2>/dev/null)/share/zsh-history-substring-search" \
+    "$HOME/.local/share/zsh-history-substring-search"; do
+    if [[ -f "$_hss/zsh-history-substring-search.zsh" ]]; then
+        source "$_hss/zsh-history-substring-search.zsh"
+        break
+    fi
+done
+unset _hss
 
 # ============================================================
 # Key bindings
